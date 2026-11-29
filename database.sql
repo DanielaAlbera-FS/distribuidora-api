@@ -18,6 +18,13 @@
 --                                   "comprobantes" (factura tipo A emitida
 --                                   para un pedido) y "emisor" (datos de la
 --                                   distribuidora, una sola fila).
+--   * 20261128153000_localidades_provincias
+--                                -> tablas "provincias" y "localidades"
+--                                   (cada dato geografico se carga una sola
+--                                   vez); clientes, proveedores y empleados
+--                                   se vinculan con id_localidad y pierden
+--                                   las columnas de texto localidad,
+--                                   provincia y codigo_postal.
 -- Las reglas de valores (precio > 0, stock >= 0, cantidad > 0) se validan
 -- desde el backend, en los controllers.
 --
@@ -34,6 +41,27 @@ USE distribuidora;
 -- TABLAS
 -- ---------------------------------------------------------------------
 
+-- Provincias: se cargan una sola vez; las localidades se vinculan a una de ellas.
+CREATE TABLE `provincias` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `nombre` VARCHAR(100) NOT NULL,
+
+    UNIQUE INDEX `uq_provincias_nombre`(`nombre`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- Localidades: cada una pertenece a una provincia y tiene su codigo postal.
+-- Clientes, proveedores y empleados se vinculan a una localidad con id_localidad.
+CREATE TABLE `localidades` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `nombre` VARCHAR(100) NOT NULL,
+    `codigo_postal` VARCHAR(10) NOT NULL,
+    `id_provincia` INTEGER NOT NULL,
+
+    UNIQUE INDEX `uq_localidades_nombre_provincia`(`nombre`, `id_provincia`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 -- Proveedores: quienes abastecen los productos. CUIL/CUIT unico. activo = baja logica.
 CREATE TABLE `proveedores` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
@@ -43,10 +71,8 @@ CREATE TABLE `proveedores` (
     `direccion` VARCHAR(150) NULL,
     `CUIL_CUIT` VARCHAR(20) NOT NULL,
     `activo` BOOLEAN NOT NULL DEFAULT true,
-    `codigo_postal` VARCHAR(10) NULL,
     `fecha_alta` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `localidad` VARCHAR(100) NULL,
-    `provincia` VARCHAR(100) NULL,
+    `id_localidad` INTEGER NULL,
 
     UNIQUE INDEX `uq_proveedores_cuit`(`CUIL_CUIT`),
     PRIMARY KEY (`id`)
@@ -61,11 +87,9 @@ CREATE TABLE `clientes` (
     `direccion` VARCHAR(150) NULL,
     `CUIL_CUIT` VARCHAR(20) NOT NULL,
     `activo` BOOLEAN NOT NULL DEFAULT true,
-    `codigo_postal` VARCHAR(10) NULL,
     `fecha_alta` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `localidad` VARCHAR(100) NULL,
-    `provincia` VARCHAR(100) NULL,
     `condicion_iva` ENUM('responsable_inscripto', 'monotributista', 'exento', 'consumidor_final') NULL,
+    `id_localidad` INTEGER NULL,
 
     UNIQUE INDEX `uq_clientes_cuit`(`CUIL_CUIT`),
     PRIMARY KEY (`id`)
@@ -81,8 +105,7 @@ CREATE TABLE `empleados` (
     `activo` BOOLEAN NOT NULL DEFAULT true,
     `fecha_alta` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `fecha_nacimiento` DATE NULL,
-    `localidad` VARCHAR(100) NULL,
-    `provincia` VARCHAR(100) NULL,
+    `id_localidad` INTEGER NULL,
 
     UNIQUE INDEX `uq_empleados_email`(`email`),
     PRIMARY KEY (`id`)
@@ -163,6 +186,10 @@ CREATE TABLE `emisor` (
 -- CLAVES FORANEAS (ON DELETE RESTRICT; CASCADE solo en detalle_pedido -> pedidos)
 -- ---------------------------------------------------------------------
 
+ALTER TABLE `localidades` ADD CONSTRAINT `localidades_id_provincia_fkey` FOREIGN KEY (`id_provincia`) REFERENCES `provincias`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `proveedores` ADD CONSTRAINT `proveedores_id_localidad_fkey` FOREIGN KEY (`id_localidad`) REFERENCES `localidades`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `clientes` ADD CONSTRAINT `clientes_id_localidad_fkey` FOREIGN KEY (`id_localidad`) REFERENCES `localidades`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `empleados` ADD CONSTRAINT `empleados_id_localidad_fkey` FOREIGN KEY (`id_localidad`) REFERENCES `localidades`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `productos` ADD CONSTRAINT `productos_id_proveedor_fkey` FOREIGN KEY (`id_proveedor`) REFERENCES `proveedores`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `pedidos` ADD CONSTRAINT `pedidos_id_cliente_fkey` FOREIGN KEY (`id_cliente`) REFERENCES `clientes`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `pedidos` ADD CONSTRAINT `pedidos_id_empleado_fkey` FOREIGN KEY (`id_empleado`) REFERENCES `empleados`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -175,19 +202,61 @@ ALTER TABLE `comprobantes` ADD CONSTRAINT `comprobantes_id_pedido_fkey` FOREIGN 
 -- ---------------------------------------------------------------------
 -- DATOS DE EJEMPLO
 -- ---------------------------------------------------------------------
-INSERT INTO proveedores (nombre, telefono, email, direccion, localidad, provincia, codigo_postal, CUIL_CUIT, fecha_alta) VALUES
-('Distribuidora Andina', '2994111111', 'ventas@andina.example', 'Calle Mitre 123', 'Neuquen', 'Neuquen', '8300', '30-71234567-1', '2023-02-10'),
-('Alimentos del Valle', '2994222222', 'contacto@valle.example', 'Av. Roca 456', 'General Roca', 'Rio Negro', '8332', '30-71234568-2', '2023-06-15'),
-('Bebidas del Sur', '2994333333', 'info@sur.example', 'Ruta 22 km 10', 'Cipolletti', 'Rio Negro', '8324', '30-71234569-3', '2024-01-20');
+INSERT INTO provincias (id, nombre) VALUES
+(1, 'Buenos Aires'),
+(2, 'Catamarca'),
+(3, 'Chaco'),
+(4, 'Chubut'),
+(5, 'Ciudad Autonoma de Buenos Aires'),
+(6, 'Cordoba'),
+(7, 'Corrientes'),
+(8, 'Entre Rios'),
+(9, 'Formosa'),
+(10, 'Jujuy'),
+(11, 'La Pampa'),
+(12, 'La Rioja'),
+(13, 'Mendoza'),
+(14, 'Misiones'),
+(15, 'Neuquen'),
+(16, 'Rio Negro'),
+(17, 'Salta'),
+(18, 'San Juan'),
+(19, 'San Luis'),
+(20, 'Santa Cruz'),
+(21, 'Santa Fe'),
+(22, 'Santiago del Estero'),
+(23, 'Tierra del Fuego'),
+(24, 'Tucuman');
 
-INSERT INTO clientes (nombre, telefono, email, direccion, localidad, provincia, codigo_postal, CUIL_CUIT, condicion_iva, fecha_alta) VALUES
-('Kiosco Don Pepe', '2994444444', 'pepe@kiosco.example', 'Calle Belgrano 10', 'Neuquen', 'Neuquen', '8300', '20-30123456-4', 'monotributista', '2024-03-05'),
-('Almacen La Esquina', '2994555555', 'laesquina@almacen.example', 'Calle Sarmiento 25', 'Cipolletti', 'Rio Negro', '8324', '20-30123457-5', 'monotributista', '2024-07-12'),
-('Supermercado Central', '2994666666', 'compras@central.example', 'Av. San Martin 300', 'General Roca', 'Rio Negro', '8332', '30-71234570-6', 'responsable_inscripto', '2025-02-18');
+-- Localidades de ejemplo (el codigo postal es de la localidad, no de cada cliente).
+INSERT INTO localidades (id, nombre, codigo_postal, id_provincia) VALUES
+(1, 'Neuquen', '8300', 15),
+(2, 'Plottier', '8316', 15),
+(3, 'Centenario', '8309', 15),
+(4, 'Cipolletti', '8324', 16),
+(5, 'General Roca', '8332', 16),
+(6, 'Allen', '8328', 16),
+(7, 'Cinco Saltos', '8318', 16),
+(8, 'Viedma', '8500', 16),
+(9, 'San Carlos de Bariloche', '8400', 16),
+(10, 'Ciudad Autonoma de Buenos Aires', '1000', 5),
+(11, 'Cordoba', '5000', 6),
+(12, 'Rosario', '2000', 21),
+(13, 'Mendoza', '5500', 13);
 
-INSERT INTO empleados (nombre, apellido, cargo, email, localidad, provincia, fecha_nacimiento, fecha_alta) VALUES
-('Laura', 'Gomez', 'Vendedora', 'laura@distribuidora.example', 'Neuquen', 'Neuquen', '1992-04-18', '2022-03-01'),
-('Marcos', 'Diaz', 'Encargado de deposito', 'marcos@distribuidora.example', 'Cipolletti', 'Rio Negro', '1987-11-02', '2021-08-16');
+INSERT INTO proveedores (nombre, telefono, email, direccion, id_localidad, CUIL_CUIT, fecha_alta) VALUES
+('Distribuidora Andina', '2994111111', 'ventas@andina.example', 'Calle Mitre 123', 1, '30-71234567-1', '2023-02-10'),
+('Alimentos del Valle', '2994222222', 'contacto@valle.example', 'Av. Roca 456', 5, '30-71234568-2', '2023-06-15'),
+('Bebidas del Sur', '2994333333', 'info@sur.example', 'Ruta 22 km 10', 4, '30-71234569-3', '2024-01-20');
+
+INSERT INTO clientes (nombre, telefono, email, direccion, id_localidad, CUIL_CUIT, condicion_iva, fecha_alta) VALUES
+('Kiosco Don Pepe', '2994444444', 'pepe@kiosco.example', 'Calle Belgrano 10', 1, '20-30123456-4', 'monotributista', '2024-03-05'),
+('Almacen La Esquina', '2994555555', 'laesquina@almacen.example', 'Calle Sarmiento 25', 4, '20-30123457-5', 'monotributista', '2024-07-12'),
+('Supermercado Central', '2994666666', 'compras@central.example', 'Av. San Martin 300', 5, '30-71234570-6', 'responsable_inscripto', '2025-02-18');
+
+INSERT INTO empleados (nombre, apellido, cargo, email, id_localidad, fecha_nacimiento, fecha_alta) VALUES
+('Laura', 'Gomez', 'Vendedora', 'laura@distribuidora.example', 1, '1992-04-18', '2022-03-01'),
+('Marcos', 'Diaz', 'Encargado de deposito', 'marcos@distribuidora.example', 4, '1987-11-02', '2021-08-16');
 
 INSERT INTO companias_envio (nombre, telefono) VALUES
 ('Envios Rapidos', '2994777777'),

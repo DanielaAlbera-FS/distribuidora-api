@@ -238,6 +238,295 @@
           "response": []
         },
         {
+          "name": "Crear proveedor con localidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/proveedores",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "proveedores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Distribuidora del Alto\",\n  \"telefono\": \"299-4556677\",\n  \"email\": \"alto@distribuidora.example\",\n  \"direccion\": \"Ruta 22 km 1230\",\n  \"id_localidad\": 1,\n  \"CUIL_CUIT\": \"30-60708090-5\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear proveedor con localidad inexistente (Error 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/proveedores",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "proveedores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Distribuidora Fantasma\",\n  \"email\": \"fantasma2@distribuidora.example\",\n  \"id_localidad\": 999,\n  \"CUIL_CUIT\": \"30-60708091-3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear proveedor con localidad no numérica (Error 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/proveedores",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "proveedores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Distribuidora Fantasma\",\n  \"email\": \"fantasma3@distribuidora.example\",\n  \"id_localidad\": \"abc\",\n  \"CUIL_CUIT\": \"30-60708092-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modificar proveedor con localidad (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/proveedores/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "proveedores",
+                "5"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Distribuidora del Alto S.R.L.\",\n  \"telefono\": \"299-4556677\",\n  \"email\": \"alto@distribuidora.example\",\n  \"direccion\": \"Ruta 22 km 1230\",\n  \"id_localidad\": 4,\n  \"CUIL_CUIT\": \"30-60708090-5\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar la localidad de un proveedor (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/proveedores/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "proveedores",
+                "5"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_localidad\": 13\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar la localidad por una inexistente (PATCH Error 400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/proveedores/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "proveedores",
+                "5"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_localidad\": 999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Quitar la localidad de un proveedor (PATCH con null)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/proveedores/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "proveedores",
+                "5"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_localidad\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Intentar modificar la fecha de alta (PATCH Error 400, no se acepta)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/proveedores/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "proveedores",
+                "5"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha_alta\": \"2000-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verificar que el proveedor devuelve su localidad y provincia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/proveedores/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "proveedores",
+                "5"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Baja lógica de proveedor (uno de los creados recientemente)",
           "request": {
             "method": "DELETE",
@@ -596,7 +885,7 @@
           "response": []
         },
         {
-          "name": "Crear cliente con localidad, provincia, código postal y condición IVA",
+          "name": "Crear cliente con localidad y condición IVA",
           "request": {
             "method": "POST",
             "header": [
@@ -607,7 +896,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Panadería Los Álamos\",\n  \"telefono\": \"299-4123456\",\n  \"email\": \"alamos@panaderia.example\",\n  \"direccion\": \"Calle Mitre 450\",\n  \"localidad\": \"Cipolletti\",\n  \"provincia\": \"Rio Negro\",\n  \"codigo_postal\": \"8324\",\n  \"CUIL_CUIT\": \"27-28123456-1\",\n  \"condicion_iva\": \"responsable_inscripto\"\n}",
+              "raw": "{\n  \"nombre\": \"Panadería Los Álamos\",\n  \"telefono\": \"299-4123456\",\n  \"email\": \"alamos@panaderia.example\",\n  \"direccion\": \"Calle Mitre 450\",\n  \"id_localidad\": 4,\n  \"CUIL_CUIT\": \"27-28123456-1\",\n  \"condicion_iva\": \"responsable_inscripto\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -640,7 +929,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Panadería Los Álamos\",\n  \"telefono\": \"299-4123456\",\n  \"email\": \"otro@panaderia.example\",\n  \"direccion\": \"Calle Mitre 450\",\n  \"localidad\": \"Cipolletti\",\n  \"provincia\": \"Rio Negro\",\n  \"codigo_postal\": \"8324\",\n  \"CUIL_CUIT\": \"27-28123457-2\",\n  \"condicion_iva\": \"inscripto\"\n}",
+              "raw": "{\n  \"nombre\": \"Panadería Los Álamos\",\n  \"telefono\": \"299-4123456\",\n  \"email\": \"otro@panaderia.example\",\n  \"direccion\": \"Calle Mitre 450\",\n  \"id_localidad\": 4,\n  \"CUIL_CUIT\": \"27-28123457-2\",\n  \"condicion_iva\": \"inscripto\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -662,7 +951,7 @@
           "response": []
         },
         {
-          "name": "Crear cliente con código postal inválido (Error 400)",
+          "name": "Crear cliente con localidad inexistente (Error 400)",
           "request": {
             "method": "POST",
             "header": [
@@ -673,7 +962,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Panadería Los Álamos\",\n  \"telefono\": \"299-4123456\",\n  \"email\": \"otro2@panaderia.example\",\n  \"direccion\": \"Calle Mitre 450\",\n  \"localidad\": \"Cipolletti\",\n  \"provincia\": \"Rio Negro\",\n  \"codigo_postal\": \"12\",\n  \"CUIL_CUIT\": \"27-28123458-3\",\n  \"condicion_iva\": \"responsable_inscripto\"\n}",
+              "raw": "{\n  \"nombre\": \"Panadería Los Álamos\",\n  \"telefono\": \"299-4123456\",\n  \"email\": \"otro2@panaderia.example\",\n  \"direccion\": \"Calle Mitre 450\",\n  \"id_localidad\": 9999,\n  \"CUIL_CUIT\": \"27-28123458-3\",\n  \"condicion_iva\": \"responsable_inscripto\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -792,6 +1081,195 @@
                 "clientes",
                 "5"
               ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear cliente con localidad no numérica (Error 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/clientes",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Panadería Los Álamos\",\n  \"email\": \"otro3@panaderia.example\",\n  \"CUIL_CUIT\": \"27-28123457-2\",\n  \"id_localidad\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar la localidad de un cliente (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/clientes/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "clientes",
+                "5"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id_localidad\": 13 }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar la localidad por una inexistente (PATCH Error 400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/clientes/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "clientes",
+                "5"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id_localidad\": 9999 }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar la localidad por un valor no numérico (PATCH Error 400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/clientes/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "clientes",
+                "5"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id_localidad\": \"13\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verificar que el cliente devuelve su localidad y provincia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/clientes/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "clientes",
+                "5"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Quitar la localidad de un cliente (PATCH con null)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/clientes/5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "clientes",
+                "5"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id_localidad\": null }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []
@@ -990,6 +1468,393 @@
                 "empleados",
                 "1"
               ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear empleado con localidad y fecha de nacimiento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Marcela\",\n  \"apellido\": \"Quiroga\",\n  \"cargo\": \"Administrativa\",\n  \"email\": \"marcela.quiroga@empresa.com\",\n  \"id_localidad\": 5,\n  \"fecha_nacimiento\": \"1995-06-20\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear empleado con fecha de nacimiento inexistente (Error 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Marcela\",\n  \"apellido\": \"Quiroga\",\n  \"email\": \"mq2@empresa.com\",\n  \"fecha_nacimiento\": \"1992-02-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear empleado con fecha de nacimiento en formato incorrecto (Error 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Marcela\",\n  \"apellido\": \"Quiroga\",\n  \"email\": \"mq3@empresa.com\",\n  \"fecha_nacimiento\": \"18/04/1992\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear empleado menor de 16 años (Error 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Marcela\",\n  \"apellido\": \"Quiroga\",\n  \"email\": \"mq4@empresa.com\",\n  \"fecha_nacimiento\": \"2015-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear empleado con fecha de nacimiento demasiado antigua (Error 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Marcela\",\n  \"apellido\": \"Quiroga\",\n  \"email\": \"mq5@empresa.com\",\n  \"fecha_nacimiento\": \"1900-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear empleado con localidad inexistente (Error 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Marcela\",\n  \"apellido\": \"Quiroga\",\n  \"email\": \"mq6@empresa.com\",\n  \"id_localidad\": 999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verificar que el empleado devuelve su fecha de nacimiento, localidad y provincia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/empleados/4",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados",
+                "4"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modificar fecha de nacimiento y localidad de un empleado (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados/4",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados",
+                "4"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha_nacimiento\": \"1990-01-01\",\n  \"id_localidad\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modificar fecha de nacimiento futura (PATCH Error 400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados/4",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados",
+                "4"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha_nacimiento\": \"2030-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar la localidad por una inexistente (PATCH Error 400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados/4",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados",
+                "4"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_localidad\": 999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Quitar la fecha de nacimiento de un empleado (PATCH con null)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados/4",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados",
+                "4"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha_nacimiento\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear empleado enviando fecha_alta (se ignora, la pone la base)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/empleados",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "empleados"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Julio\",\n  \"apellido\": \"Sosa\",\n  \"email\": \"julio.sosa@empresa.com\",\n  \"fecha_alta\": \"2000-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []
@@ -3503,6 +4368,124 @@
               "path": [
                 "reportes",
                 "compras-por-cliente"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Provincias y Localidades",
+      "item": [
+        {
+          "name": "Listar todas las provincias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/provincias",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "provincias"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar todas las localidades (con su provincia)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/localidades",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "localidades"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar las localidades de una provincia (Río Negro)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/localidades?id_provincia=16",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "localidades"
+              ],
+              "query": [
+                {
+                  "key": "id_provincia",
+                  "value": "16"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar localidades de una provincia sin localidades cargadas (lista vacía)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/localidades?id_provincia=9999",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "localidades"
+              ],
+              "query": [
+                {
+                  "key": "id_provincia",
+                  "value": "9999"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar localidades con id_provincia inválido (Error 400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/localidades?id_provincia=abc",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "localidades"
+              ],
+              "query": [
+                {
+                  "key": "id_provincia",
+                  "value": "abc"
+                }
               ]
             }
           },

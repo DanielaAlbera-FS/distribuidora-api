@@ -1,6 +1,7 @@
 // Esquema de validación de empleados (express-validator): se usa con checkSchema en las rutas.
 // El esquema del :id (idValidationSchema) se reutiliza del archivo de clientes.
 import type { Schema } from "express-validator";
+import { campoIdLocalidad } from "./localidadesValidationSchema.js"; // misma regla de localidad que clientes y proveedores
 
 // Mensajes: son los mismos que ya devolvía el controller con la validación manual.
 const MSG_NOMBRE = "El nombre es obligatorio y debe tener entre 1 y 100 caracteres";
@@ -70,26 +71,7 @@ export const empleadoValidationSchema: Schema = {
       errorMessage: "El cargo no puede superar los 50 caracteres",
     },
   },
-  localidad: {
-    in: ["body"],
-    optional: { options: { values: "null" } }, // si no viene (o viene null) no se valida
-    isString: { errorMessage: "La localidad debe ser un texto", bail: true },
-    trim: true,
-    isLength: {
-      options: { max: 100 },
-      errorMessage: "La localidad no puede superar los 100 caracteres",
-    },
-  },
-  provincia: {
-    in: ["body"],
-    optional: { options: { values: "null" } },
-    isString: { errorMessage: "La provincia debe ser un texto", bail: true },
-    trim: true,
-    isLength: {
-      options: { max: 100 },
-      errorMessage: "La provincia no puede superar los 100 caracteres",
-    },
-  },
+  id_localidad: campoIdLocalidad, // la localidad (con su provincia) se elige de la tabla localidades
   fecha_nacimiento: {
     in: ["body"],
     optional: { options: { values: "null" } },

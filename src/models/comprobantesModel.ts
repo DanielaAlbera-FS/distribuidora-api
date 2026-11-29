@@ -89,7 +89,7 @@ class ComprobantesModel {
       include: {
         pedido: {
           include: {
-            cliente: true,
+            cliente: { include: { localidad: { include: { provincia: true } } } }, // el cliente con su localidad y provincia
             detalles: {
               include: { producto: { select: { nombre: true } } }, // el JOIN con productos para la descripción
               orderBy: { id_producto: "asc" },
@@ -120,8 +120,8 @@ class ComprobantesModel {
     });
 
     // Domicilio del cliente en una sola línea: "Calle 10, Neuquen, Neuquen (8300)".
-    const zona = [cliente.direccion, cliente.localidad, cliente.provincia].filter(Boolean).join(", ");
-    const domicilioCliente = cliente.codigo_postal ? `${zona} (${cliente.codigo_postal})` : zona;
+    const zona = [cliente.direccion, cliente.localidad?.nombre, cliente.localidad?.provincia.nombre].filter(Boolean).join(", ");
+    const domicilioCliente = cliente.localidad ? `${zona} (${cliente.localidad.codigo_postal})` : zona;
 
     return {
       comprobante: {

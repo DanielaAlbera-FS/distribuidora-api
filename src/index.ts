@@ -12,6 +12,7 @@ import empleadosRoutes from "./routes/empleadosRoutes.js";
 import companiasEnvioRoutes from "./routes/companiasEnvioRoutes.js";
 import pedidosRoutes from "./routes/pedidosRoutes.js";
 import reportesRoutes from "./routes/reportesRoutes.js";
+import { provinciasRouter, localidadesRouter } from "./routes/localidadesRoutes.js";
 
 // Middlewares de error
 import { rutaNoEncontrada, manejadorErrores } from "./middlewares/manejadorErrores.js";
@@ -37,6 +38,8 @@ app.use("/empleados", empleadosRoutes);
 app.use("/companias_envio", companiasEnvioRoutes);
 app.use("/pedidos", pedidosRoutes);
 app.use("/reportes", reportesRoutes);
+app.use("/provincias", provinciasRouter);
+app.use("/localidades", localidadesRouter);
 
 
 

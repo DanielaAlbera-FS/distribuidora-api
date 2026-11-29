@@ -2,16 +2,19 @@
 import { prisma } from "../config/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
-// Datos que el controller le pasa al model. Son los de Prisma, con dos cambios:
+// Datos que el controller le pasa al model. Son los de Prisma ("Unchecked": permite indicar id_localidad directamente), con dos cambios:
 // - fecha_alta se quita a propósito: nunca llega desde la API, la pone la base al crear.
 // - fecha_nacimiento llega como texto AAAA-MM-DD (o null en el PATCH para borrarla); acá se convierte a fecha.
 type CamposQueNoLlegan = "fecha_alta" | "fecha_nacimiento" | "activo" | "pedidos";
-export type DatosEmpleado = Omit<Prisma.EmpleadoCreateInput, CamposQueNoLlegan> & {
+export type DatosEmpleado = Omit<Prisma.EmpleadoUncheckedCreateInput, CamposQueNoLlegan> & {
   fecha_nacimiento?: string;
 };
-export type DatosEmpleadoActualizar = Omit<Prisma.EmpleadoUpdateInput, CamposQueNoLlegan> & {
+export type DatosEmpleadoActualizar = Omit<Prisma.EmpleadoUncheckedUpdateInput, CamposQueNoLlegan> & {
   fecha_nacimiento?: string | null;
 };
+
+// Cada empleado se devuelve con su localidad y la provincia de esa localidad (JOIN).
+const INCLUIR_LOCALIDAD = { localidad: { include: { provincia: true } } } as const;
 
 // Convierte "1992-04-18" en una fecha a las 00:00 UTC (la "Z" evita que la zona horaria la corra de día).
 const aFecha = (texto: string) => new Date(`${texto}T00:00:00Z`);
@@ -40,6 +43,7 @@ class EmpleadosModel {
         activo: true,
         ...(apellido ? { apellido: { contains: apellido } } : {}),
       },
+      include: INCLUIR_LOCALIDAD,
       orderBy: { id: "asc" },
     });
     return empleados.map(formatear);
@@ -49,6 +53,7 @@ class EmpleadosModel {
   async obtenerPorId(id: number) {
     const empleado = await prisma.empleado.findFirst({
       where: { id, activo: true },
+      include: INCLUIR_LOCALIDAD,
     });
     return empleado ? formatear(empleado) : null;
   }
@@ -57,6 +62,7 @@ class EmpleadosModel {
   async crear(datos: DatosEmpleado) {
     const empleado = await prisma.empleado.create({
       data: paraPrisma(datos),
+      include: INCLUIR_LOCALIDAD,
     });
     return formatear(empleado);
   }
@@ -66,6 +72,7 @@ class EmpleadosModel {
     const empleado = await prisma.empleado.update({
       where: { id },
       data: paraPrisma(datos),
+      include: INCLUIR_LOCALIDAD,
     });
     return formatear(empleado);
   }
@@ -75,6 +82,7 @@ class EmpleadosModel {
     const empleado = await prisma.empleado.update({
       where: { id },
       data: paraPrisma(datos),
+      include: INCLUIR_LOCALIDAD,
     });
     return formatear(empleado);
   }

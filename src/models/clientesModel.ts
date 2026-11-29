@@ -2,8 +2,12 @@
 import { prisma } from "../config/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
-export type DatosCliente = Prisma.ClienteCreateInput;
-export type DatosClienteActualizar = Prisma.ClienteUpdateInput;
+// "Unchecked": permite indicar id_localidad directamente (en vez de conectar la relación).
+export type DatosCliente = Prisma.ClienteUncheckedCreateInput;
+export type DatosClienteActualizar = Prisma.ClienteUncheckedUpdateInput;
+
+// Cada cliente se devuelve con su localidad y la provincia de esa localidad (JOIN).
+const INCLUIR_LOCALIDAD = { localidad: { include: { provincia: true } } } as const;
 
 class ClientesModel {
   // Obtener solo los clientes activos (o filtrados por nombre)
@@ -13,6 +17,7 @@ class ClientesModel {
         activo: true, // Filtro por baja lógica
         ...(nombre ? { nombre: { contains: nombre } } : {}),
       },
+      include: INCLUIR_LOCALIDAD,
       orderBy: { id: "asc" },
     });
   }
@@ -21,6 +26,7 @@ class ClientesModel {
   async obtenerPorId(id: number) {
     return await prisma.cliente.findFirst({
       where: { id, activo: true },
+      include: INCLUIR_LOCALIDAD,
     });
   }
 
@@ -36,6 +42,7 @@ class ClientesModel {
     return await prisma.cliente.update({
       where: { id },
       data: datos,
+      include: INCLUIR_LOCALIDAD,
     });
   }
 
@@ -44,6 +51,7 @@ class ClientesModel {
     return await prisma.cliente.update({
       where: { id },
       data: datos,
+      include: INCLUIR_LOCALIDAD,
     });
   }
 
