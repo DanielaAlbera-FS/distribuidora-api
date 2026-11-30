@@ -13,40 +13,64 @@ enum EstadoPedido {
   entregado
 }
 
+// NUEVO (comprobante): condición del cliente frente al IVA.
+enum CondicionIva {
+  responsable_inscripto
+  monotributista
+  exento
+  consumidor_final
+}
+
+// NUEVO (comprobante): por ahora solo existe la factura tipo A.
+enum TipoComprobante {
+  A
+}
+
 model Proveedor {
-  id        Int        @id @default(autoincrement())
-  nombre    String     @db.VarChar(100)
-  telefono  String?    @db.VarChar(20)
-  email     String     @db.VarChar(100)
-  direccion String?    @db.VarChar(150)
-  CUIL_CUIT String     @unique(map: "uq_proveedores_cuit") @db.VarChar(20)
-  activo    Boolean    @default(true) // <-- Baja lógica agregada
-  productos Producto[]
+  id           Int        @id @default(autoincrement())
+  nombre       String     @db.VarChar(100)
+  telefono     String?    @db.VarChar(20)
+  email        String     @db.VarChar(100)
+  direccion    String?    @db.VarChar(150)
+  id_localidad Int?
+  CUIL_CUIT    String     @unique(map: "uq_proveedores_cuit") @db.VarChar(20)
+  fecha_alta   DateTime   @default(now()) // NUEVO
+  activo       Boolean    @default(true) // <-- Baja lógica agregada
+  productos    Producto[]
+  localidad    Localidad? @relation(fields: [id_localidad], references: [id], onDelete: Restrict) // NUEVO: reemplaza localidad/provincia/codigo_postal en texto
 
   @@map("proveedores")
 }
 
 model Cliente {
-  id        Int      @id @default(autoincrement())
-  nombre    String   @db.VarChar(100)
-  telefono  String?  @db.VarChar(20)
-  email     String   @db.VarChar(100)
-  direccion String?  @db.VarChar(150)
-  CUIL_CUIT String   @unique(map: "uq_clientes_cuit") @db.VarChar(20)
-  activo    Boolean  @default(true) // <-- Baja lógica agregada
-  pedidos   Pedido[]
+  id            Int           @id @default(autoincrement())
+  nombre        String        @db.VarChar(100)
+  telefono      String?       @db.VarChar(20)
+  email         String        @db.VarChar(100)
+  direccion     String?       @db.VarChar(150)
+  id_localidad  Int?
+  CUIL_CUIT     String        @unique(map: "uq_clientes_cuit") @db.VarChar(20)
+  condicion_iva CondicionIva? // NUEVO (comprobante)
+  fecha_alta    DateTime      @default(now()) // NUEVO
+  activo        Boolean       @default(true) // <-- Baja lógica agregada
+  pedidos       Pedido[]
+  localidad     Localidad?    @relation(fields: [id_localidad], references: [id], onDelete: Restrict) // NUEVO: reemplaza localidad/provincia/codigo_postal en texto
 
   @@map("clientes")
 }
 
 model Empleado {
-  id       Int      @id @default(autoincrement())
-  nombre   String   @db.VarChar(100)
-  apellido String   @db.VarChar(100)
-  cargo    String?  @db.VarChar(50)
-  email    String   @unique(map: "uq_empleados_email") @db.VarChar(100)
-  activo   Boolean  @default(true) // <-- Baja lógica agregada
-  pedidos  Pedido[]
+  id               Int        @id @default(autoincrement())
+  nombre           String     @db.VarChar(100)
+  apellido         String     @db.VarChar(100)
+  cargo            String?    @db.VarChar(50)
+  email            String     @unique(map: "uq_empleados_email") @db.VarChar(100)
+  id_localidad     Int?
+  fecha_nacimiento DateTime?  @db.Date // NUEVO
+  fecha_alta       DateTime   @default(now()) // NUEVO
+  activo           Boolean    @default(true) // <-- Baja lógica agregada
+  pedidos          Pedido[]
+  localidad        Localidad? @relation(fields: [id_localidad], references: [id], onDelete: Restrict) // NUEVO: reemplaza localidad/provincia/codigo_postal en texto
 
   @@map("empleados")
 }
@@ -55,6 +79,7 @@ model CompaniaEnvio {
   id       Int      @id @default(autoincrement())
   nombre   String   @db.VarChar(100)
   telefono String?  @db.VarChar(20)
+  activo   Boolean  @default(true) // NUEVO: baja lógica
   pedidos  Pedido[]
 
   @@map("companias_envio")
@@ -63,6 +88,7 @@ model CompaniaEnvio {
 model Producto {
   id           Int             @id @default(autoincrement())
   nombre       String          @db.VarChar(100)
+  categoria    String?         @db.VarChar(50) // NUEVO
   precio       Decimal         @db.Decimal(10, 2)
   stock        Int             @default(0)
   id_proveedor Int
@@ -83,6 +109,7 @@ model Pedido {
   empleado          Empleado        @relation(fields: [id_empleado], references: [id], onDelete: Restrict)
   compania_envio    CompaniaEnvio   @relation(fields: [id_compania_envio], references: [id], onDelete: Restrict)
   detalles          DetallePedido[]
+  comprobante       Comprobante? // NUEVO (comprobante): un pedido tiene como máximo uno
 
   @@map("pedidos")
 }
@@ -97,4 +124,56 @@ model DetallePedido {
 
   @@id([id_pedido, id_producto])
   @@map("detalle_pedido")
+}
+
+// NUEVO (comprobante): factura emitida para un pedido. Un pedido tiene como máximo un comprobante.
+model Comprobante {
+  id            Int             @id @default(autoincrement())
+  id_pedido     Int             @unique
+  tipo          TipoComprobante @default(A)
+  punto_venta   Int
+  numero        Int
+  fecha_emision DateTime        @default(now())
+  pedido        Pedido          @relation(fields: [id_pedido], references: [id], onDelete: Restrict)
+
+  @@unique([tipo, punto_venta, numero], map: "uq_comprobantes_numero")
+  @@map("comprobantes")
+}
+
+// NUEVO (comprobante): datos de la distribuidora (quien emite). Tiene una sola fila, con id = 1.
+model Emisor {
+  id                 Int      @id
+  razon_social       String   @db.VarChar(100)
+  cuit               String   @db.VarChar(20)
+  domicilio          String   @db.VarChar(150)
+  ingresos_brutos    String?  @db.VarChar(20)
+  inicio_actividades DateTime @db.Date
+  punto_venta        Int
+
+  @@map("emisor")
+}
+
+// NUEVO (normalización): las provincias se cargan una sola vez y se vinculan desde las localidades.
+model Provincia {
+  id          Int         @id @default(autoincrement())
+  nombre      String      @unique(map: "uq_provincias_nombre") @db.VarChar(100)
+  localidades Localidad[]
+
+  @@map("provincias")
+}
+
+// NUEVO (normalización): cada localidad pertenece a una provincia y tiene su código postal.
+// Clientes, proveedores y empleados se vinculan a una localidad con id_localidad.
+model Localidad {
+  id            Int         @id @default(autoincrement())
+  nombre        String      @db.VarChar(100)
+  codigo_postal String      @db.VarChar(10)
+  id_provincia  Int
+  provincia     Provincia   @relation(fields: [id_provincia], references: [id], onDelete: Restrict)
+  clientes      Cliente[]
+  proveedores   Proveedor[]
+  empleados     Empleado[]
+
+  @@unique([nombre, id_provincia], map: "uq_localidades_nombre_provincia")
+  @@map("localidades")
 }

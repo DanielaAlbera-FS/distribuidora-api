@@ -3,6 +3,10 @@ import type { Request, Response, NextFunction } from "express";
 import { validationResult, matchedData } from "express-validator";
 import clientesModel from "../models/clientesModel.js";
 import type { DatosCliente, DatosClienteActualizar } from "../models/clientesModel.js";
+import localidadesModel from "../models/localidadesModel.js";
+import { esCondicionIva, CONDICIONES_IVA } from "../utils/clientesValidationSchema.js";
+import { esIdLocalidadValido } from "../utils/localidadesValidationSchema.js";
+import type { CondicionIvaCliente } from "../utils/clientesValidationSchema.js";
 
 // Cuerpo de la petición: llega sin tipo, así que lo tratamos como un objeto cualquiera.
 type Cuerpo = Record<string, any>;
@@ -27,6 +31,9 @@ const errorDeValidacion = (req: Request) => {
   return { error: String(errores[0]?.msg), errores }; // "error" con el primer mensaje, como el resto de la API
 };
 
+// Campos opcionales del cliente: se agregan al objeto solo si llegaron con contenido.
+const camposOpcionales = ["telefono", "direccion"] as const;
+
 // Arma el objeto limpio (texto sin espacios sobrantes) agregando solo las propiedades presentes.
 const limpiarCliente = (datos: Cuerpo): DatosCliente => {
   const objetoLimpio: DatosCliente = {
@@ -35,14 +42,30 @@ const limpiarCliente = (datos: Cuerpo): DatosCliente => {
     CUIL_CUIT: String(datos.CUIL_CUIT).trim(),
   };
 
-  if (datos.telefono !== undefined && datos.telefono !== null && datos.telefono !== "") {
-    objetoLimpio.telefono = String(datos.telefono).trim();
+  for (const campo of camposOpcionales) {
+    const valor = datos[campo];
+    if (valor !== undefined && valor !== null && valor !== "") {
+      objetoLimpio[campo] = String(valor).trim();
+    }
   }
-  if (datos.direccion !== undefined && datos.direccion !== null && datos.direccion !== "") {
-    objetoLimpio.direccion = String(datos.direccion).trim();
+  // La localidad (opcional): se guarda solo su id; la provincia y el código postal salen de la tabla localidades.
+  if (datos.id_localidad !== undefined && datos.id_localidad !== null && datos.id_localidad !== "") {
+    objetoLimpio.id_localidad = Number(datos.id_localidad);
+  }
+  // La condición frente al IVA (opcional): el esquema ya comprobó que es uno de los valores permitidos.
+  if (datos.condicion_iva !== undefined && datos.condicion_iva !== null && datos.condicion_iva !== "") {
+    objetoLimpio.condicion_iva = String(datos.condicion_iva).trim() as CondicionIvaCliente;
   }
   return objetoLimpio;
 };
+
+// Texto del PATCH a guardar: null o vacío se guardan como null; si no, el texto recortado.
+const textoONull = (valor: unknown): string | null =>
+  valor === null || String(valor).trim() === "" ? null : String(valor).trim();
+
+// Condición IVA opcional del PATCH: null, vacío, o uno de los valores permitidos.
+const esCondicionIvaOpcionalValida = (valor: unknown): boolean =>
+  valor === null || (typeof valor === "string" && (valor.trim() === "" || esCondicionIva(valor)));
 
 class ClientesController {
   // GET /clientes?nombre=texto
@@ -91,6 +114,12 @@ class ClientesController {
 
       // matchedData devuelve solo los campos del esquema, ya recortados por trim.
       const datos: Cuerpo = matchedData(req, { locations: ["body"] });
+
+      const errorLocalidad = await localidadesModel.verificarLocalidad(datos.id_localidad);
+      if (errorLocalidad) {
+        return res.status(400).json({ error: errorLocalidad });
+      }
+
       const cliente = await clientesModel.crear(limpiarCliente(datos));
 
       res.status(201).json({ mensaje: "Cliente creado con éxito", id: cliente.id });
@@ -110,6 +139,12 @@ class ClientesController {
 
       // matchedData devuelve solo los campos del esquema, ya recortados por trim.
       const datos: Cuerpo = matchedData(req, { locations: ["body"] });
+
+      const errorLocalidad = await localidadesModel.verificarLocalidad(datos.id_localidad);
+      if (errorLocalidad) {
+        return res.status(400).json({ error: errorLocalidad });
+      }
+
       const cliente = await clientesModel.actualizar(id, limpiarCliente(datos)); // P2025 si no existe -> 404
 
       res.status(200).json({ mensaje: "Cliente actualizado con éxito", cliente });
@@ -128,7 +163,7 @@ class ClientesController {
       const id = Number(req.params.id); // ya validado como entero positivo por idValidationSchema
 
       const campos: Cuerpo = req.body ?? {};
-      const camposPermitidos = ["nombre", "telefono", "email", "direccion", "CUIL_CUIT"];
+      const camposPermitidos = ["nombre", "telefono", "email", "direccion", "CUIL_CUIT", "id_localidad", "condicion_iva"];
       const keys = Object.keys(campos).filter((key) => camposPermitidos.includes(key));
 
       if (keys.length === 0) {
@@ -145,6 +180,17 @@ class ClientesController {
       if (campos.CUIL_CUIT !== undefined && !esCuitValido(campos.CUIL_CUIT)) {
         return res.status(400).json({ error: "El CUIL/CUIT debe tener 11 números (se admiten guiones)" });
       }
+      if (campos.id_localidad !== undefined && !esIdLocalidadValido(campos.id_localidad)) {
+        return res.status(400).json({ error: "La localidad debe indicarse con un ID entero positivo (id_localidad) o null" });
+      }
+      const errorLocalidad = await localidadesModel.verificarLocalidad(campos.id_localidad);
+      if (errorLocalidad) {
+        return res.status(400).json({ error: errorLocalidad });
+      }
+
+      if (campos.condicion_iva !== undefined && !esCondicionIvaOpcionalValida(campos.condicion_iva)) {
+        return res.status(400).json({ error: `La condición frente al IVA debe ser una de: ${CONDICIONES_IVA.join(", ")}` });
+      }
 
       // En vez de armar un SET con texto (como en TP4), armamos un objeto solo con los campos que llegaron.
       const datos: DatosClienteActualizar = {};
@@ -153,6 +199,8 @@ class ClientesController {
       if (campos.CUIL_CUIT !== undefined) datos.CUIL_CUIT = String(campos.CUIL_CUIT).trim();
       if (campos.telefono !== undefined) datos.telefono = campos.telefono === null ? null : String(campos.telefono).trim();
       if (campos.direccion !== undefined) datos.direccion = campos.direccion === null ? null : String(campos.direccion).trim();
+      if (campos.id_localidad !== undefined) datos.id_localidad = campos.id_localidad === null ? null : Number(campos.id_localidad);
+      if (campos.condicion_iva !== undefined) datos.condicion_iva = textoONull(campos.condicion_iva) as CondicionIvaCliente | null;
 
       const cliente = await clientesModel.actualizarParte(id, datos); // P2025 si no existe -> 404
 

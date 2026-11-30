@@ -1,6 +1,7 @@
 // Esquema de validación de proveedores (express-validator): se usa con checkSchema en las rutas.
 // El esquema del :id (idValidationSchema) se reutiliza del archivo de clientes.
 import type { Schema } from "express-validator";
+import { campoIdLocalidad } from "./localidadesValidationSchema.js"; // misma regla de localidad que clientes
 
 // Mensajes: son los mismos que ya devolvía el controller con la validación manual.
 const MSG_NOMBRE = "El nombre es obligatorio y debe tener entre 1 y 100 caracteres";
@@ -12,6 +13,7 @@ const esCuit = (valor: unknown): boolean =>
   typeof valor === "string" && /^\d{11}$/.test(valor.trim().replace(/-/g, ""));
 
 // Cuerpo completo del proveedor (POST y PUT): nombre, email y CUIL_CUIT son obligatorios.
+// fecha_alta no se valida ni se acepta: la completa la base con la fecha de creación.
 export const proveedorValidationSchema: Schema = {
   nombre: {
     in: ["body"],
@@ -57,4 +59,5 @@ export const proveedorValidationSchema: Schema = {
       errorMessage: "La dirección no puede superar los 150 caracteres",
     },
   },
+  id_localidad: campoIdLocalidad, // la localidad (con su provincia y código postal) se elige de la tabla localidades
 };

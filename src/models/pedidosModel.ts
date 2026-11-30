@@ -67,9 +67,9 @@ class PedidosModel {
     return fila !== null;
   }
 
-   // Verifica que el cliente y el empleado existan y no estén dados de baja.
+   // Verifica que el cliente, el empleado y la compañía de envío existan y no estén dados de baja.
   // Devuelve un mensaje de error, o null si está todo bien.
-  async verificarActivos(idCliente?: number, idEmpleado?: number) {
+  async verificarActivos(idCliente?: number, idEmpleado?: number, idCompaniaEnvio?: number) {
     if (idCliente !== undefined) {
       const cliente = await prisma.cliente.findFirst({
         where: { id: idCliente, activo: true },
@@ -84,10 +84,31 @@ class PedidosModel {
       });
       if (empleado === null) return "El empleado no existe o fue dado de baja";
     }
+    if (idCompaniaEnvio !== undefined) {
+      const compania = await prisma.companiaEnvio.findFirst({
+        where: { id: idCompaniaEnvio, activo: true },
+        select: { id: true },
+      });
+      if (compania === null) return "La compañía de envío no existe o fue dada de baja";
+    }
     return null;
   }
 
-  
+  // Indica si el pedido ya tiene un comprobante (factura) emitido.
+  async tieneComprobante(idPedido: number) {
+    const fila = await prisma.comprobante.findUnique({ where: { id_pedido: idPedido }, select: { id: true } });
+    return fila !== null;
+  }
+
+  // Indica si el pedido ya tiene comprobante y el cambio de cliente pedido lo modificaría.
+  async cambiaClienteConComprobante(idPedido: number, nuevoIdCliente: number) {
+    const fila = await prisma.comprobante.findUnique({
+      where: { id_pedido: idPedido },
+      select: { pedido: { select: { id_cliente: true } } },
+    });
+    return fila !== null && fila.pedido.id_cliente !== nuevoIdCliente;
+  }
+
   // Inserta un pedido nuevo y devuelve la fila creada (el controller usa su id).
   async crear(datos: DatosPedido) {
     return await prisma.pedido.create({

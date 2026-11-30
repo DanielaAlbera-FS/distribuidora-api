@@ -3,6 +3,9 @@ import type { Request, Response, NextFunction } from "express";
 import { validationResult, matchedData } from "express-validator";
 import empleadosModel from "../models/empleadosModel.js";
 import type { DatosEmpleado, DatosEmpleadoActualizar } from "../models/empleadosModel.js";
+import localidadesModel from "../models/localidadesModel.js";
+import { esFechaNacimiento, MSG_FECHA_NACIMIENTO } from "../utils/empleadosValidationSchema.js";
+import { esIdLocalidadValido } from "../utils/localidadesValidationSchema.js";
 
 // Cuerpo de la petición: llega sin tipo, así que lo tratamos como un objeto cualquiera.
 type Cuerpo = Record<string, any>;
@@ -22,7 +25,12 @@ const errorDeValidacion = (req: Request) => {
   return { error: String(errores[0]?.msg), errores }; // "error" con el primer mensaje, como el resto de la API
 };
 
+// Campos opcionales del empleado: se agregan al objeto solo si llegaron con contenido.
+// fecha_nacimiento viaja como texto AAAA-MM-DD; el model la convierte a fecha.
+const camposOpcionales = ["cargo", "fecha_nacimiento"] as const;
+
 // Saneamiento de datos antes de enviar al modelo: agrega solo las propiedades presentes.
+// fecha_alta nunca se toma del cuerpo: la pone la base (DEFAULT CURRENT_TIMESTAMP).
 const limpiarEmpleado = (datos: Cuerpo): DatosEmpleado => {
   const objetoLimpio: DatosEmpleado = {
     nombre: String(datos.nombre).trim(),
@@ -30,11 +38,26 @@ const limpiarEmpleado = (datos: Cuerpo): DatosEmpleado => {
     email: String(datos.email).trim(),
   };
 
-  if (datos.cargo !== undefined && datos.cargo !== null && datos.cargo !== "") {
-    objetoLimpio.cargo = String(datos.cargo).trim();
+  for (const campo of camposOpcionales) {
+    const valor = datos[campo];
+    if (valor !== undefined && valor !== null && valor !== "") {
+      objetoLimpio[campo] = String(valor).trim();
+    }
+  }
+  // La localidad (opcional): se guarda solo su id; la provincia sale de la tabla localidades.
+  if (datos.id_localidad !== undefined && datos.id_localidad !== null && datos.id_localidad !== "") {
+    objetoLimpio.id_localidad = Number(datos.id_localidad);
   }
   return objetoLimpio;
 };
+
+// Fecha de nacimiento opcional del PATCH: null, vacío, o una fecha válida.
+const esFechaNacimientoOpcionalValida = (valor: unknown): boolean =>
+  valor === null || (typeof valor === "string" && (valor.trim() === "" || esFechaNacimiento(valor)));
+
+// Texto del PATCH a guardar: null o vacío se guardan como null; si no, el texto recortado.
+const textoONull = (valor: unknown): string | null =>
+  valor === null || String(valor).trim() === "" ? null : String(valor).trim();
 
 class EmpleadosController {
   // GET /empleados?apellido=...
@@ -83,6 +106,12 @@ class EmpleadosController {
 
       // matchedData devuelve solo los campos del esquema, ya recortados por trim.
       const datos: Cuerpo = matchedData(req, { locations: ["body"] });
+
+      const errorLocalidad = await localidadesModel.verificarLocalidad(datos.id_localidad);
+      if (errorLocalidad) {
+        return res.status(400).json({ error: errorLocalidad });
+      }
+
       const empleado = await empleadosModel.crear(limpiarEmpleado(datos));
 
       res.status(201).json({ mensaje: "Empleado creado con éxito", id: empleado.id });
@@ -102,6 +131,12 @@ class EmpleadosController {
 
       // matchedData devuelve solo los campos del esquema, ya recortados por trim.
       const datos: Cuerpo = matchedData(req, { locations: ["body"] });
+
+      const errorLocalidad = await localidadesModel.verificarLocalidad(datos.id_localidad);
+      if (errorLocalidad) {
+        return res.status(400).json({ error: errorLocalidad });
+      }
+
       const empleado = await empleadosModel.actualizar(id, limpiarEmpleado(datos));
 
       res.status(200).json({ mensaje: "Empleado actualizado con éxito", empleado });
@@ -120,7 +155,8 @@ class EmpleadosController {
       const id = Number(req.params.id); // ya validado como entero positivo por idValidationSchema
 
       const campos: Cuerpo = req.body ?? {};
-      const camposPermitidos = ["nombre", "apellido", "email", "cargo"];
+      // fecha_alta no está en la lista: si llega en el cuerpo se ignora (la pone la base).
+      const camposPermitidos = ["nombre", "apellido", "email", "cargo", "id_localidad", "fecha_nacimiento"];
       const keys = Object.keys(campos).filter((key) => camposPermitidos.includes(key));
 
       if (keys.length === 0) {
@@ -140,12 +176,24 @@ class EmpleadosController {
       if (campos.cargo !== undefined && campos.cargo !== null && String(campos.cargo).trim().length > 50) {
         return res.status(400).json({ error: "El cargo no puede superar los 50 caracteres" });
       }
+      if (campos.id_localidad !== undefined && !esIdLocalidadValido(campos.id_localidad)) {
+        return res.status(400).json({ error: "La localidad debe indicarse con un ID entero positivo (id_localidad) o null" });
+      }
+      const errorLocalidad = await localidadesModel.verificarLocalidad(campos.id_localidad);
+      if (errorLocalidad) {
+        return res.status(400).json({ error: errorLocalidad });
+      }
+      if (campos.fecha_nacimiento !== undefined && !esFechaNacimientoOpcionalValida(campos.fecha_nacimiento)) {
+        return res.status(400).json({ error: MSG_FECHA_NACIMIENTO });
+      }
 
       const datos: DatosEmpleadoActualizar = {};
       if (campos.nombre !== undefined) datos.nombre = String(campos.nombre).trim();
       if (campos.apellido !== undefined) datos.apellido = String(campos.apellido).trim();
       if (campos.email !== undefined) datos.email = String(campos.email).trim();
       if (campos.cargo !== undefined) datos.cargo = campos.cargo === null ? null : String(campos.cargo).trim();
+      if (campos.id_localidad !== undefined) datos.id_localidad = campos.id_localidad === null ? null : Number(campos.id_localidad);
+      if (campos.fecha_nacimiento !== undefined) datos.fecha_nacimiento = textoONull(campos.fecha_nacimiento);
 
       const empleado = await empleadosModel.actualizarParte(id, datos);
       res.status(200).json({ mensaje: "Empleado actualizado parcialmente con éxito", empleado });
