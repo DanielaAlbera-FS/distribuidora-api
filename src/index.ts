@@ -12,7 +12,11 @@ import empleadosRoutes from "./routes/empleadosRoutes.js";
 import companiasEnvioRoutes from "./routes/companiasEnvioRoutes.js";
 import pedidosRoutes from "./routes/pedidosRoutes.js";
 import reportesRoutes from "./routes/reportesRoutes.js";
+import usuariosRoutes from "./routes/usuariosRoutes.js";
 import { provinciasRouter, localidadesRouter } from "./routes/localidadesRoutes.js";
+
+// Seguridad
+import { verificarToken } from "./middlewares/autenticacion.js";
 
 // Middlewares de error
 import { rutaNoEncontrada, manejadorErrores } from "./middlewares/manejadorErrores.js";
@@ -25,12 +29,19 @@ app.use(morgan("dev"));
 app.use(cors());
 app.use(express.json());
 
-// Ruta de prueba.
+// RUTAS PÚBLICAS (no piden token). Son las únicas de toda la API:
+//   GET  /                  ruta de prueba, no devuelve datos del negocio
+//   POST /usuarios/login    iniciar sesión (el resto de /usuarios exige token, lo controla su router)
 app.get("/", (req, res) => {
   res.send("Hola Mundo");
 });
+app.use("/usuarios", usuariosRoutes);
 
-// Recursos de la API.
+// A PARTIR DE ACÁ TODO ES PRIVADO: hay que mandar un token válido.
+// Lo ponemos una sola vez, antes de los recursos, para que ninguna ruta nueva quede abierta por olvido.
+app.use(verificarToken);
+
+// Recursos de la API (cada ruta define además qué roles pueden usarla).
 app.use("/productos", productosRoutes);
 app.use("/proveedores", proveedoresRoutes);
 app.use("/clientes", clientesRoutes);

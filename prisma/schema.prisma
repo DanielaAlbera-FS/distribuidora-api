@@ -26,6 +26,13 @@ enum TipoComprobante {
   A
 }
 
+// NUEVO (seguridad): rol de un usuario. Define que puede hacer en la API.
+enum Rol {
+  ADMIN
+  ADMINISTRATIVO
+  VENDEDOR
+}
+
 model Proveedor {
   id           Int        @id @default(autoincrement())
   nombre       String     @db.VarChar(100)
@@ -71,6 +78,7 @@ model Empleado {
   activo           Boolean    @default(true) // <-- Baja lógica agregada
   pedidos          Pedido[]
   localidad        Localidad? @relation(fields: [id_localidad], references: [id], onDelete: Restrict) // NUEVO: reemplaza localidad/provincia/codigo_postal en texto
+  usuario          Usuario? // NUEVO (seguridad): la cuenta de acceso de este empleado, si tiene
 
   @@map("empleados")
 }
@@ -176,4 +184,20 @@ model Localidad {
 
   @@unique([nombre, id_provincia], map: "uq_localidades_nombre_provincia")
   @@map("localidades")
+}
+
+// NUEVO (seguridad): cuentas de acceso a la API.
+// La contrasena nunca se guarda: solo su hash (bcrypt). id_empleado es opcional
+// (el administrador puede no ser empleado) y unico (un empleado tiene una sola cuenta).
+model Usuario {
+  id             Int       @id @default(autoincrement())
+  nombre_usuario String    @unique(map: "uq_usuarios_nombre_usuario") @db.VarChar(50)
+  password_hash  String    @db.VarChar(100)
+  rol            Rol
+  id_empleado    Int?      @unique(map: "uq_usuarios_id_empleado")
+  activo         Boolean   @default(true) // baja logica: un usuario inactivo no puede entrar
+  fecha_alta     DateTime  @default(now())
+  empleado       Empleado? @relation(fields: [id_empleado], references: [id], onDelete: Restrict)
+
+  @@map("usuarios")
 }
