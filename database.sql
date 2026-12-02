@@ -25,6 +25,10 @@
 --                                   se vinculan con id_localidad y pierden
 --                                   las columnas de texto localidad,
 --                                   provincia y codigo_postal.
+--   * 20261201120000_usuarios_seguridad
+--                                -> tabla "usuarios" (cuentas de acceso con
+--                                   rol y contrasena encriptada) para el
+--                                   login y los permisos de la API.
 -- Las reglas de valores (precio > 0, stock >= 0, cantidad > 0) se validan
 -- desde el backend, en los controllers.
 --
@@ -182,6 +186,22 @@ CREATE TABLE `emisor` (
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
+-- Usuarios: cuentas de acceso a la API. Nunca se guarda la contrasena, solo su hash (bcrypt).
+-- rol define que puede hacer; id_empleado es opcional y unico; activo = baja logica.
+CREATE TABLE `usuarios` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `nombre_usuario` VARCHAR(50) NOT NULL,
+    `password_hash` VARCHAR(100) NOT NULL,
+    `rol` ENUM('ADMIN', 'ADMINISTRATIVO', 'VENDEDOR') NOT NULL,
+    `id_empleado` INTEGER NULL,
+    `activo` BOOLEAN NOT NULL DEFAULT true,
+    `fecha_alta` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    UNIQUE INDEX `uq_usuarios_nombre_usuario`(`nombre_usuario`),
+    UNIQUE INDEX `uq_usuarios_id_empleado`(`id_empleado`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 -- ---------------------------------------------------------------------
 -- CLAVES FORANEAS (ON DELETE RESTRICT; CASCADE solo en detalle_pedido -> pedidos)
 -- ---------------------------------------------------------------------
@@ -197,6 +217,7 @@ ALTER TABLE `pedidos` ADD CONSTRAINT `pedidos_id_compania_envio_fkey` FOREIGN KE
 ALTER TABLE `detalle_pedido` ADD CONSTRAINT `detalle_pedido_id_pedido_fkey` FOREIGN KEY (`id_pedido`) REFERENCES `pedidos`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE `detalle_pedido` ADD CONSTRAINT `detalle_pedido_id_producto_fkey` FOREIGN KEY (`id_producto`) REFERENCES `productos`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE `comprobantes` ADD CONSTRAINT `comprobantes_id_pedido_fkey` FOREIGN KEY (`id_pedido`) REFERENCES `pedidos`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `usuarios` ADD CONSTRAINT `usuarios_id_empleado_fkey` FOREIGN KEY (`id_empleado`) REFERENCES `empleados`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 
 -- ---------------------------------------------------------------------
@@ -257,6 +278,16 @@ INSERT INTO clientes (nombre, telefono, email, direccion, id_localidad, CUIL_CUI
 INSERT INTO empleados (nombre, apellido, cargo, email, id_localidad, fecha_nacimiento, fecha_alta) VALUES
 ('Laura', 'Gomez', 'Vendedora', 'laura@distribuidora.example', 1, '1992-04-18', '2022-03-01'),
 ('Marcos', 'Diaz', 'Encargado de deposito', 'marcos@distribuidora.example', 4, '1987-11-02', '2021-08-16');
+
+-- Usuarios de EJEMPLO, uno por rol, solo para probar la API (en una instalacion real se crean con
+-- "npm run crear-usuario" y se usan otras contrasenas). Se guarda el hash bcrypt, no la contrasena:
+--   admin          / Admin2026   (rol ADMIN)
+--   administrativo / Gestion2026 (rol ADMINISTRATIVO, empleado 2)
+--   vendedor       / Ventas2026  (rol VENDEDOR, empleado 1)
+INSERT INTO usuarios (nombre_usuario, password_hash, rol, id_empleado) VALUES
+('admin', '$2b$12$dpt8CkwYjNzEisTmEN4sJeRA2uJdhPwQRgJ8Slsec/bnJjOfiQBXG', 'ADMIN', NULL),
+('administrativo', '$2b$12$7E8TtISXrJxsftsj4qmKFeMx2xx7vB7lCjs70haThm31XAf03rSa2', 'ADMINISTRATIVO', 2),
+('vendedor', '$2b$12$HRn2wTHZun8c375YUnYA8.Q0ktyixtxeDGV.TL7GyzTIYCRFftL8m', 'VENDEDOR', 1);
 
 INSERT INTO companias_envio (nombre, telefono) VALUES
 ('Envios Rapidos', '2994777777'),
